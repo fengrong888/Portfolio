@@ -14,39 +14,101 @@ export default function HeroIntro({ onDone }) {
     // 随机作品封面（尽量不连续重复）：优先走 jsDelivr 国内 CDN（熔断期回退原站），
     // 避免开屏被站内/境外图拖慢
     const toUrl = (u) => (isCdnBad() ? u : jsdelivrUrl(u))
-    const covers = works.map((w) => toUrl(w.img)).filter(Boolean)
+    // 每个封面同时保留「CDN 地址」与「原站地址」，CDN 抽风时自动回退，避免破图
+    const covers = works
+      .map((w) => ({ cdn: toUrl(w.img), orig: w.img }))
+      .filter((c) => c.cdn && c.orig)
     if (!covers.length) return
+
+    // ---- 封面池：只有「确认加载成功」的图片才会被用于跟随动效 ----
+    // 之前用 decode().catch() 兜底，加载失败也会被显示出来（黑底 + 右上角叉号的坏图）；
+    // 现在未加载成功一律不出现，图片就绪后鼠标移动才出跟随效果。
+    const loaded = []          // [{ im, url }] 已确认可用的图片
+    const loadingState = new Map() // cdn -> state（避免同一张图重复请求）
+
+    function loadCover(item) {
+      const key = item.cdn
+      const exist = loadingState.get(key)
+      if (exist) return exist
+      const st = { done: false, ok: false }
+      loadingState.set(key, st)
+      const attempt = (src, isLast) => {
+        const im = new Image()
+        im.decoding = 'async'
+        // CDN 请求长时间挂起（不报错也不返回）时，超时后主动回退原站
+        let timer = null
+        const clear = () => { if (timer) { clearTimeout(timer); timer = null } }
+        im.onload = () => {
+          clear()
+          if (st.done) return
+          if (!im.naturalWidth || !im.naturalHeight) {
+            // 拿到 0 尺寸说明解码坏了，按失败处理
+            if (!isLast && item.orig && item.orig !== src) attempt(item.orig, true)
+            else st.done = true
+            return
+          }
+          st.done = true
+          st.ok = true
+          loaded.push({ im, url: src })
+        }
+        im.onerror = () => {
+          clear()
+          if (st.done) return
+          // CDN 失败（403/404/超时）自动回退原站再试一次
+          if (!isLast && item.orig && item.orig !== src) {
+            attempt(item.orig, true)
+            return
+          }
+          st.done = true
+        }
+        if (!isLast) {
+          timer = setTimeout(() => {
+            timer = null
+            if (st.done) return
+            if (item.orig && item.orig !== src) attempt(item.orig, true)
+          }, 6000)
+        }
+        im.src = src
+      }
+      attempt(item.cdn, false)
+      return st
+    }
+
     let lastIdx = -1
     const pick = () => {
-      let idx = Math.floor(Math.random() * covers.length)
-      if (covers.length > 1 && idx === lastIdx) idx = (idx + 1) % covers.length
+      if (!loaded.length) return null
+      if (loaded.length === 1) return loaded[0]
+      let idx = Math.floor(Math.random() * loaded.length)
+      if (idx === lastIdx) idx = (idx + 1) % loaded.length
       lastIdx = idx
-      return covers[idx]
+      return loaded[idx]
     }
-    // 只预热首批封面（CDN 化），避免开屏时一次性下载全部作品图；其余封面在实际生成时再解码。
-    // 已预热图片可直接复用，未预热图片也会在 decode 完成后正常浮现。
-    const ready = new Map()
-    let preloadIdle = null
 
     const rand = (min, max) => min + Math.random() * (max - min)
     const active = []
     const timers = new Set()
-    // 8 张封面预加载延后到浏览器空闲/开屏动画后进行：保持数量，错峰下载，不抢占首屏带宽
-    const preload = () => {
-      if (preloadIdle === null) return
-      preloadIdle = null
-      covers.slice(0, 8).forEach((src) => {
-        const im = new Image()
-        im.decoding = 'async'
-        im.src = src
-        im.decode().catch(() => {})
-        ready.set(src, im)
-      })
+
+    // 预热：首批 8 张（错峰、不抢首屏带宽）；其余封面在需要时再加载
+    let preloadIdle = null
+    let warmed = false
+    const warm = () => {
+      if (preloadIdle !== null) {
+        if (typeof cancelIdleCallback === 'function') cancelIdleCallback(preloadIdle)
+        else window.clearTimeout(preloadIdle)
+        preloadIdle = null
+      }
+      if (!warmed) {
+        warmed = true
+        covers.slice(0, 8).forEach(loadCover)
+      }
+      // 首批一张都没成功（CDN 异常等）→ 继续把剩余封面加载进来兜底
+      if (!loaded.length) covers.forEach((c) => { if (!loadingState.has(c.cdn)) loadCover(c) })
     }
+    // 空闲时预热（不阻塞开屏）；首次鼠标移动也会立即触发，缩短等待
     if (typeof requestIdleCallback === 'function') {
-      preloadIdle = requestIdleCallback(preload, { timeout: 4000 })
+      preloadIdle = requestIdleCallback(warm, { timeout: 3000 })
     } else {
-      preloadIdle = window.setTimeout(preload, 2000)
+      preloadIdle = window.setTimeout(warm, 1200)
     }
     const schedule = (fn, delay) => {
       const id = window.setTimeout(() => {
@@ -101,29 +163,39 @@ export default function HeroIntro({ onDone }) {
       el.style.top = y + offY + 'px'
       el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(0.04)`
       el.style.opacity = '0'
-      const src = pick()
-      const cached = ready.get(src)
-      const img = cached && cached.complete ? cached.cloneNode(false) : document.createElement('img')
-      img.src = src
+      const pic = pick()
+      if (!pic) return          // 一张图都还没加载好：不生成、不显示，等就绪后再跟随
+      const img = new Image()
       img.alt = ''
       img.draggable = false
       el.appendChild(img)
+      // 未确认加载成功前整体隐藏（visibility），杜绝「黑底 + 右上角叉号」的破图占位
+      el.style.visibility = 'hidden'
       stage.appendChild(el)
       const item = { el, done: false }
       active.push(item)
+      const drop = () => {
+        item.done = true
+        el.remove()
+        const i = active.indexOf(item)
+        if (i !== -1) active.splice(i, 1)
+      }
       const startIn = () => {
         if (item.done) return
+        if (!img.complete || !img.naturalWidth) {
+          drop()               // 仍未真的加载成功 → 直接丢弃，绝不显示坏图
+          return
+        }
+        el.style.visibility = 'visible'
         // 入场：从鼠标中心由小到大缩放出现（强制 reflow 确保过渡从初始态开始）
         void el.offsetWidth
         el.style.transition = 'transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease-out'
         el.style.transform = `translate(-50%, -50%) rotate(${rot}deg) scale(1)`
         el.style.opacity = '1'
       }
-      if (cached && cached.complete) {
-        startIn()
-      } else {
-        img.decode().then(startIn).catch(startIn)
-      }
+      img.onload = startIn
+      img.onerror = drop
+      img.src = pic.url
       // 离场：由大到小缩放消失
       schedule(() => {
         if (item.done) return
@@ -143,6 +215,8 @@ export default function HeroIntro({ onDone }) {
       const now = performance.now()
       if (now - lastMove < 30) return
       lastMove = now
+      // 首次移动就立即开始加载封面（不等空闲回调），图片就绪后自然出现跟随效果
+      if (!loaded.length) warm()
       spawn(e.clientX, e.clientY)
       lastX = e.clientX
       lastY = e.clientY
@@ -152,6 +226,7 @@ export default function HeroIntro({ onDone }) {
       if (now - lastMove < 30) return
       lastMove = now
       const t = e.touches[0]
+      if (!loaded.length) warm()
       spawn(t.clientX, t.clientY)
       lastX = t.clientX
       lastY = t.clientY
