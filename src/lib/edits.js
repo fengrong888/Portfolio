@@ -556,7 +556,7 @@ export async function loadStoredImages() {
   listeners.forEach((l) => l())
 }
 
-export function compressImage(file, maxSide = 1400, quality = 0.82) {
+export function compressImage(file, maxSide = 2200, quality = 0.86) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader()
     reader.onload = () => {
@@ -571,14 +571,15 @@ export function compressImage(file, maxSide = 1400, quality = 0.82) {
         c.getContext('2d').drawImage(img, 0, 0, w, h)
         // 输出 WebP（体积约为 JPEG 的 1/3，全端支持），失败时回退 JPEG
         try {
+          // 体积上限 2.4MB（base64 后约 1.8MB 原始字节）：逐级降质量，尽量保住清晰度
+          const LIMIT = 2.4 * 1024 * 1024
           let out = c.toDataURL('image/webp', quality)
-          // 压缩后仍过大（极端复杂原图）：逐级降质量，保证单图 ≤ 1.5MB
-          if (out.length > 1572864) out = c.toDataURL('image/webp', Math.max(0.45, quality - 0.2))
-          if (out.length > 1572864) out = c.toDataURL('image/webp', 0.45)
+          if (out.length > LIMIT) out = c.toDataURL('image/webp', Math.max(0.62, quality - 0.12))
+          if (out.length > LIMIT) out = c.toDataURL('image/webp', 0.6)
           if (out.startsWith('data:image/webp')) return resolve(out)
         } catch { /* fallthrough */ }
         let jout = c.toDataURL('image/jpeg', quality)
-        if (jout.length > 1572864) jout = c.toDataURL('image/jpeg', Math.max(0.5, quality - 0.25))
+        if (jout.length > 2.4 * 1024 * 1024) jout = c.toDataURL('image/jpeg', Math.max(0.62, quality - 0.2))
         resolve(jout)
       }
       img.onerror = reject

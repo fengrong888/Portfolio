@@ -392,6 +392,8 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
 .detail__figure {
   margin: 0;
   width: 62%;
+  /* 超大屏限制最大显示宽度：避免图片被拉得比原始像素还大而发糊（1440 宽屏下不受影响） */
+  max-width: 1240px;
   position: relative;
   clip-path: inset(0 0 100% 0);
   transition: clip-path 1.15s var(--ease-out-expo);
