@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { ADMIN_API_URL } from './adminConfig'
+import IMG_VERSIONS from '../data/img-versions.json'
 
 // 在线文字编辑：修改存入 localStorage（当前浏览器内刷新保留），
 // 点「导出文本」下载 JSON，发回后可将内容固化进源码、永久发布给所有人。
@@ -845,13 +846,28 @@ async function fetchTimeout(url, options = {}, ms = 7000) {
   }
 }
 
+// 图片内容指纹：图片被替换后 URL 随之变化，彻底避开 CDN / 浏览器里的旧图缓存
+export function imgVersion(rel) {
+  if (typeof rel !== 'string') return ''
+  const key = rel.startsWith('./') ? rel : './' + rel.replace(/^\.\//, '')
+  return IMG_VERSIONS[key] || ''
+}
+
+// 给任意 URL 追加查询参数（自动判断 ? / &）
+export function addQuery(url, k, v) {
+  if (typeof url !== 'string' || !url) return url
+  return `${url}${url.includes('?') ? '&' : '?'}${k}=${v}`
+}
+
 // jsDelivr 国内 CDN 加速：把站内相对图片路径转为 CDN URL（GitHub Pages 原站作为自动回退）
 export function jsdelivrUrl(rel) {
   if (typeof rel !== 'string' || !rel) return rel
   if (rel.startsWith('data:') || rel.startsWith('http')) return rel
   let p = rel.replace(/^\.\//, '')
   if (p.startsWith('data/imgs/') || p.startsWith('works/')) p = 'docs/' + p
-  return `https://cdn.jsdelivr.net/gh/${CLOUD_REPO}@main/${p}`
+  const base = `https://cdn.jsdelivr.net/gh/${CLOUD_REPO}@main/${p}`
+  const v = imgVersion(rel)
+  return v ? addQuery(base, 'v', v) : base
 }
 
 // ---- CDN 智能熔断 ----

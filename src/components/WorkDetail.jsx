@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useWorks, jsdelivrUrl, markCdnHang, isCdnBad } from '../lib/edits'
+import { useWorks, jsdelivrUrl, addQuery, markCdnHang, isCdnBad } from '../lib/edits'
 import { observeIn, unobserveIn } from '../lib/motion'
 import Editable from './Editable'
 
@@ -69,7 +69,9 @@ function DetailFigure({ src, alt }) {
 
   // 熔断期内直接走原站（不再请求 CDN）；原站重试带时间戳参数强制刷新
   const useCdn = stage === 0 && !isCdnBad()
-  const cdnSrc = useCdn ? `${jsdelivrUrl(src)}${attempt ? `?r=${attempt}` : ''}` : `${src}${src.includes('?') ? '&' : '?'}r=${attempt}`
+  const cdnSrc = useCdn
+    ? (attempt ? addQuery(jsdelivrUrl(src), 'r', attempt) : jsdelivrUrl(src))
+    : addQuery(src, 'r', attempt)
 
   return (
     <figure ref={ref} className="detail__figure" style={ar ? { aspectRatio: ar } : undefined}>
