@@ -197,7 +197,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
     setBusy('shots')
     setUploadError('')
     try {
-      const urls = await Promise.all(files.map((f) => compressImage(f, 2400, 0.86)))
+      const urls = await Promise.all(files.map((f) => compressImage(f, 1800, 0.84)))
       // 新增追加：保留已有详情图，新图排在末尾
       await putImage(`work-${id}-shots`, JSON.stringify([...shownShots, ...urls]))
       setUpShots(true)
@@ -217,7 +217,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
     setBusy('insert')
     setUploadError('')
     try {
-      const urls = await Promise.all(files.map((f) => compressImage(f, 2400, 0.86)))
+      const urls = await Promise.all(files.map((f) => compressImage(f, 1800, 0.84)))
       const next = [...shownShots.slice(0, index), ...urls, ...shownShots.slice(index)]
       await putImage(`work-${id}-shots`, JSON.stringify(next))
     } catch (error) {

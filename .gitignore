@@ -2,3 +2,6 @@ node_modules
 dist
 *.local
 .DS_Store
+
+# 作品图以 docs/works 为唯一来源，构建时同步到这里，不进版本库（避免仓库超 50MB 触发 CDN 限制）
+public/works/
