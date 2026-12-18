@@ -40,7 +40,7 @@ npm run build    # 构建到 dist/
 
 当前体积约 32MB，几条纪律：
 
-- 作品图长边控制在 1800px、封面 1200px，单张压到 200KB 以内；
-- 后台上传详情图的上限是 1800px / 质量 0.84（`src/lib/edits.js` 的 `compressImage` + `AdminPanel.jsx`），不要再调大；
+- 作品图维持现有规格（详情 1200px、封面 620px），单张 200KB 以内；
+- 后台上传详情图的上限是 1800px / 质量 0.8、封面 700 / 0.85（`src/lib/edits.js` 的 `compressImage` + `AdminPanel.jsx`），不要再调大；
 - `docs/assets/` 只保留当前 `index.html` 引用的 JS/CSS 和字体，历史哈希产物不要留（每次构建都会新增，需要定期清）；
 - 上传新作品后顺手看一眼：`git ls-tree -r -l origin/main | awk '{s+=$4} END {print s/1024/1024"MB"}'`
