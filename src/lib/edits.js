@@ -861,7 +861,7 @@ export function jsdelivrUrl(rel) {
 // 可能形成循环。这里做熔断：连续 2 次观察到挂起即判定本网络 CDN 不可用，
 // 之后（30 分钟窗口内）所有图片与数据直连 GitHub 原站，不再发起 CDN 请求。
 let cdnHangs = 0
-const CDN_BAD_KEY = 'pf-cdn-bad'
+const CDN_BAD_KEY = 'pf-cdn-bad-v2' // 换一次键名，作废旧版残留的熔断状态（此前 CDN 403 会把访客长时间锁在原站）
 const CDN_BAD_WINDOW = 30 * 60 * 1000 // 30 分钟
 export function markCdnHang() {
   cdnHangs += 1
