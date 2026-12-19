@@ -55,7 +55,7 @@ export default function About() {
 
       {/* 合作品牌 LOGO 墙 */}
       <div className="about__clients-wall">
-        <img src="./brand-wall.png" alt="合作品牌" />
+        <img src="./brand-wall-1b6ca86a.png" alt="合作品牌" />
       </div>
     </main>
   )
