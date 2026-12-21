@@ -8,6 +8,7 @@
     "dev": "vite",
     "prebuild": "node scripts/prep-public.mjs && node scripts/gen-img-versions.mjs",
     "build": "vite build",
+    "postbuild": "node scripts/font-fallback.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
