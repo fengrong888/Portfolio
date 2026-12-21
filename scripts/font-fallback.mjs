@@ -26,9 +26,20 @@ for (const dir of DIRS) {
       return `url(${CDN}${name}?v=${v}) format("woff2"),url(${ORIGIN}${name}) format("woff2")`
     })
     if (n) {
-      fs.writeFileSync(p, css)
+      // 内容变了但文件名不变会撞上 CDN 的旧缓存，所以按新内容改掉 CSS 文件名，
+      // 并同步改写 index.html 里的引用（CDN 地址 + onerror 回退地址）。
+      const hash = crypto.createHash('md5').update(css).digest('hex').slice(0, 8)
+      const newName = `index-${hash}.css`
+      const newPath = path.join(dir, newName)
+      fs.writeFileSync(newPath, css)
+      const htmlPath = path.join(dir, '..', 'index.html')
+      if (fs.existsSync(htmlPath)) {
+        let html = fs.readFileSync(htmlPath, 'utf8')
+        html = html.split(f).join(newName)
+        fs.writeFileSync(htmlPath, html)
+      }
       total += n
-      console.log(`[font-fallback] ${p}：${n} 处字体加了原站兜底`)
+      console.log(`[font-fallback] ${p}：${n} 处字体加了原站兜底 → ${newName}`)
     }
   }
 }
