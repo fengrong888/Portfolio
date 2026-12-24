@@ -228,7 +228,54 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
    瀑布流（首页打开即展示）
    ============================================================ */
 .home {
-  padding-top: calc(var(--nav-h) + clamp(28px, 4vw, 56px));
+  padding-top: calc(var(--nav-h) + clamp(16px, 2.2vw, 30px));
+}
+
+/* 作品类别筛选：与导航同款 mono 字，激活项下方黄线 */
+.filters {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.6vw, 46px);
+  padding-bottom: clamp(20px, 2.4vw, 34px);
+  flex-wrap: wrap;
+}
+.filter {
+  position: relative;
+  padding: 2px 0 9px;
+  border: 0;
+  background: none;
+  font-family: 'AlimamaFangYuanTiVF', var(--font-mono);
+  font-size: 15px;
+  font-weight: 550;
+  font-variation-settings: 'wght' 550, 'BEVL' 1;
+  letter-spacing: 0.05em;
+  line-height: 1;
+  color: rgba(254, 254, 254, 0.46);
+  cursor: pointer;
+  transition: color 0.35s var(--ease);
+}
+.filter:hover { color: #fefefe; }
+.filter.is-active { color: #fefefe; }
+.filter.is-active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: #ffcc00;
+}
+.filter:focus-visible {
+  outline: 1px solid rgba(255, 204, 0, 0.8);
+  outline-offset: 4px;
+}
+@media (max-width: 640px) {
+  .filters {
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    padding-bottom: 20px;
+  }
+  .filter { flex: none; white-space: nowrap; font-size: 13px; letter-spacing: 0.03em; }
 }
 .masonry {
   display: grid;
