@@ -143,7 +143,7 @@ dl, dd { margin: 0; }
   position: relative;
   padding: 6px 0;
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 550;
   letter-spacing: 0.18em;
   color: var(--ink-dim);
@@ -177,7 +177,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
 
 @media (max-width: 560px) {
   .nav__links { gap: 14px; }
-  .nav__link { font-size: 12px; letter-spacing: 0.05em; font-weight: 550; }
+  .nav__link { font-size: 13px; letter-spacing: 0.05em; font-weight: 550; }
   .nav__logo-svg svg { height: 16px; }
 }
 
@@ -245,7 +245,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
   border: 0;
   background: none;
   font-family: var(--font-mono);
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 550;
   letter-spacing: 0.18em;
   line-height: 1;
@@ -253,7 +253,15 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
   cursor: pointer;
   transition: color 0.35s var(--ease);
 }
-.filter:hover { color: #fefefe; }
+/* 逐字上浮转金：与导航栏按钮同一套动效 */
+.filter__l { display: inline-block; will-change: transform; transition: color 0.25s; }
+.filter__l--en { font-family: var(--font-display); letter-spacing: 0.02em; }
+.filter:hover .filter__l {
+  color: var(--accent-bright);
+  animation: lu-up-nav 0.62s cubic-bezier(.36, .07, .19, .97) both;
+  animation-delay: calc(var(--i) * 0.06s);
+}
+.filter:hover { color: var(--accent-bright); }
 .filter.is-active { color: #fefefe; }
 .filter.is-active::after {
   content: '';
@@ -271,10 +279,10 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
 @media (max-width: 640px) {
   .filters {
     flex-wrap: wrap;
-    gap: 6px 10px;
+    gap: 8px 8px;
     padding-bottom: 20px;
   }
-  .filter { flex: none; white-space: nowrap; font-size: 13px; letter-spacing: 0.05em; }
+  .filter { flex: none; white-space: nowrap; font-size: 13.5px; letter-spacing: 0.03em; }
 }
 .masonry {
   display: grid;

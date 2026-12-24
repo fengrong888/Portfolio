@@ -24,7 +24,15 @@ export default function MasonryGrid() {
             className={`filter${active === f.key ? ' is-active' : ''}`}
             onClick={() => setActive(f.key)}
           >
-            {f.label}
+            {Array.from(f.label).map((ch, i) => (
+              <span
+                key={i}
+                className={`filter__l${/[A-Za-z]/.test(ch) ? ' filter__l--en' : ''}`}
+                style={{ '--i': i }}
+              >
+                {ch}
+              </span>
+            ))}
           </button>
         ))}
       </div>
