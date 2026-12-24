@@ -28,7 +28,9 @@ import {
   migrateCloudImages,
   useCloudStatus,
   isCdnBad,
+  setWorkGroup
 } from '../lib/edits'
+import { GROUPS, workGroup } from '../lib/categories'
 
 // 作品管理面板（Shift+E + 密码验证后打开）：
 // 编辑标题/类别/英文、上传封面与详情图、逐张管理详情图（删除/前后插入）、
@@ -281,6 +283,29 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
             类别
             <input value={d.cat} onChange={setDk('cat')} />
           </label>
+
+          <p className="ap-row__group">作品分类</p>
+          <div className="ap-cats" role="group" aria-label="作品分类归属">
+            {GROUPS.map((f) => (
+              <button
+                key={f.key}
+                type="button"
+                className={`ap-cat${workGroup(work) === f.key ? ' is-on' : ''}`}
+                onClick={() => setWorkGroup(id, f.key)}
+              >
+                {f.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`ap-cat ap-cat--auto${work.group ? '' : ' is-on'}`}
+              onClick={() => setWorkGroup(id, '')}
+              title="按上面的类别文字自动归类"
+            >
+              自动
+            </button>
+          </div>
+          <p className="ap-cats__hint">点一下即归入该类，作品页的筛选按钮会立刻按这里归类。</p>
 
           <p className="ap-row__group">详情页文字</p>
           <label>

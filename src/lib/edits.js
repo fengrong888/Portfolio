@@ -205,6 +205,7 @@ function computeWorks(live = false) {
           ...base,
           title: S[`work-${id}-title`] ?? base.title,
           cat: S[`work-${id}-cat`] ?? base.cat,
+          group: S[`work-${id}-group`] ?? '',
           en: S[`work-${id}-en`] ?? base.en,
           year: S[`work-${id}-year`] ?? base.year,
           dcat: S[`work-${id}-dcat`] ?? S[`work-${id}-cat`] ?? base.cat,
@@ -219,6 +220,7 @@ function computeWorks(live = false) {
         id,
         title: S[`work-${id}-title`] || `新作品 ${id}`,
         cat: S[`work-${id}-cat`] || '设计项目',
+        group: S[`work-${id}-group`] || '',
         en: S[`work-${id}-en`] || 'New Project',
         year: S[`work-${id}-year`] || '2025',
         dcat: S[`work-${id}-dcat`] ?? S[`work-${id}-cat`] ?? '设计项目',
@@ -256,6 +258,12 @@ export function setWorkOrder(ids) {
   // 排序（拖拽/新增作品排前）属于明确操作，自动同步云端，无需手动导出
   queueSync(500)
 }
+// 作品分类归属：后台点分类按钮即写入，属于明确操作，自动同步云端
+export function setWorkGroup(id, group) {
+  applyEdit(`work-${id}-group`, group || '')
+  queueSync(500)
+}
+
 export const getWorkOrder = () => {
   try {
     const v = JSON.parse(edits['work-order'] || 'null')

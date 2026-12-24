@@ -1292,6 +1292,40 @@ textarea {
   padding-top: 12px;
 }
 .ap-row__form .ap-row__group:first-child { border-top: none; padding-top: 0; }
+
+/* 作品分类归属：一排胶囊按钮，选中黄底黑字 */
+.ap-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 4px 0 2px;
+}
+.ap-cat {
+  padding: 7px 14px;
+  border: 1px solid rgba(236, 230, 220, 0.22);
+  border-radius: 999px;
+  background: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: rgba(236, 230, 220, 0.7);
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.ap-cat:hover { color: #fefefe; border-color: rgba(236, 230, 220, 0.5); }
+.ap-cat.is-on {
+  background: #ffcc00;
+  border-color: #ffcc00;
+  color: #131110;
+  font-weight: 600;
+}
+.ap-cat--auto { border-style: dashed; }
+.ap-cats__hint {
+  margin: 2px 0 8px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: rgba(236, 230, 220, 0.42);
+}
 .ap-row__form label {
   display: flex;
   align-items: center;
