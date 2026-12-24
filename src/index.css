@@ -244,11 +244,10 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
   padding: 2px 0 9px;
   border: 0;
   background: none;
-  font-family: 'AlimamaFangYuanTiVF', var(--font-mono);
-  font-size: 15px;
+  font-family: var(--font-mono);
+  font-size: 16px;
   font-weight: 550;
-  font-variation-settings: 'wght' 550, 'BEVL' 1;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.18em;
   line-height: 1;
   color: rgba(254, 254, 254, 0.46);
   cursor: pointer;
@@ -275,7 +274,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
     gap: 6px 20px;
     padding-bottom: 20px;
   }
-  .filter { flex: none; white-space: nowrap; font-size: 13px; letter-spacing: 0.03em; }
+  .filter { flex: none; white-space: nowrap; font-size: 14px; letter-spacing: 0.1em; }
 }
 .masonry {
   display: grid;
