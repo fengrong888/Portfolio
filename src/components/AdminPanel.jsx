@@ -19,7 +19,6 @@ import {
   setWorkOrder,
   deleteShot,
   moveShot,
-  extractDominantColor,
   exportAllData,
   getCloudToken,
   setCloudToken,
@@ -49,21 +48,10 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
   const coverRef = useRef(null)
   const shotsRef = useRef(null)
   const shotsListRef = useRef(null) // 详情图横排列表（左右按钮滚动）
-  // 悬停纯色：从作品封面/详情图自动提取主色（缓存，每行只提取一次）
-  const [tint, setTint] = useState(null)
   // 封面预览 CDN 加载失败时回退 GitHub Pages 原站
   const [coverCdnFail, setCoverCdnFail] = useState(false)
   const hasCover = !!getStoredImage(`work-${id}-img`)
   const coverSrc = hasCover ? getStoredImage(`work-${id}-img`) : work.img
-  const onCoverHover = () => {
-    if (tint) return
-    const src = hasCover ? getStoredImage(`work-${id}-img`) : shots[0] || work.img
-    // 优先 CDN（国内快）提取，失败回退原站路径；按作品 id 差异化配色
-    extractDominantColor(jsdelivrUrl(src), id).then((c) => {
-      if (c) setTint(c)
-      else extractDominantColor(src, id).then((c2) => c2 && setTint(c2))
-    })
-  }
   useEditsRev()
   const hasShots = !!getStoredImage(`work-${id}-shots`)
   // 文字草稿：后台输入先改草稿，点「完成」才提交到网站。
@@ -310,10 +298,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
 
           <div className="ap-row__imgs">
             <span className="ap-row__imgs-label">封面：</span>
-            <div
-              className="ap-cover-box"
-              onMouseEnter={onCoverHover}
-            >
+            <div className="ap-cover-box">
               <img
                 className="ap-cover-prev"
                 src={coverCdnFail || isCdnBad() ? coverSrc : jsdelivrUrl(coverSrc)}
@@ -322,7 +307,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
                 loading="lazy"
                 onError={() => setCoverCdnFail(true)}
               />
-              <div className="ap-cover-tint" style={{ background: tint || 'rgba(0,0,0,0)' }} />
+              <div className="ap-cover-tint" style={{ background: '#ffcc00' }} />
               {busy === 'cover' && (
                 <div className="ap-cover-mask">
                   <span className="ap-spinner" />

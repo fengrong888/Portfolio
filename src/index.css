@@ -278,11 +278,11 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 5
   object-fit: cover;
 }
 
-/* 悬浮纯色层：每件作品专属多巴胺色，悬停时 GSAP 淡入淡出 */
+/* 悬浮纯色层：全站统一色 #FFCC00，悬停时 GSAP 淡入淡出 */
 .card__fill {
   position: absolute;
   inset: 0;
-  background: var(--card-hover, var(--accent));
+  background: #ffcc00;
   opacity: 0;
   pointer-events: none;
   will-change: opacity;
