@@ -1,8 +1,8 @@
 // 作品类别的统一来源：作品页筛选栏、后台分类按钮共用
 export const FILTERS = [
   { key: 'all', label: '全部' },
-  { key: 'branding', label: '品牌' },
-  { key: 'packaging', label: '包装' },
+  { key: 'branding', label: '品牌设计' },
+  { key: 'packaging', label: '包装设计' },
   { key: 'ip', label: 'IP设计' },
   { key: 'product', label: '产品设计' },
   { key: 'font', label: '字体设计' }
