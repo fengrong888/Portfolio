@@ -66,7 +66,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
     return {
       title: work.title,
       cat: work.cat,
-      year: work.year ?? '',
+      intro: work.intro ?? '',
       dtitle: work.dtitle ?? work.title,
       dcat: work.dcat ?? work.cat,
     }
@@ -75,7 +75,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
   const dirty = !!(
     d.title !== work.title ||
     d.cat !== work.cat ||
-    d.year !== (work.year ?? '') ||
+    (d.intro ?? '') !== (work.intro ?? '') ||
     d.dtitle !== (work.dtitle ?? work.title) ||
     d.dcat !== (work.dcat ?? work.cat)
   )
@@ -96,7 +96,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
   const commitRow = () => {
     if (d.title !== work.title) applyEdit(`work-${id}-title`, d.title)
     if (d.cat !== work.cat) applyEdit(`work-${id}-cat`, d.cat)
-    if (d.year !== (work.year ?? '')) applyEdit(`work-${id}-year`, d.year)
+    if ((d.intro ?? '') !== (work.intro ?? '')) applyEdit(`work-${id}-intro`, d.intro ?? '')
     if (d.dtitle !== (work.dtitle ?? work.title)) applyEdit(`work-${id}-dtitle`, d.dtitle)
     if (d.dcat !== (work.dcat ?? work.cat)) applyEdit(`work-${id}-dcat`, d.dcat)
     // 已提交 → 清除持久化草稿
@@ -283,6 +283,15 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
             类别
             <input value={d.cat} onChange={setDk('cat')} />
           </label>
+          <label>
+            封面介绍
+            <textarea
+              rows="4"
+              value={d.intro ?? ''}
+              onChange={setDk('intro')}
+              placeholder="悬停封面上显示的介绍文字，留空则只显示标题"
+            />
+          </label>
 
           <p className="ap-row__group">作品分类</p>
           <div className="ap-cats" role="group" aria-label="作品分类归属">
@@ -290,7 +299,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
               <button
                 key={f.key}
                 type="button"
-                className={`ap-cat${workGroup(work) === f.key ? ' is-on' : ''}`}
+                className={`ap-cat${work.group === f.key ? ' is-on' : ''}`}
                 onClick={() => setWorkGroup(id, f.key)}
               >
                 {f.label}
@@ -316,10 +325,6 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
             类别
             <textarea rows="3" value={d.dcat} onChange={setDk('dcat')} />
           </label>
-          <label>
-            年份
-            <input value={d.year} onChange={setDk('year')} />
-          </label>
 
           <div className="ap-row__imgs">
             <span className="ap-row__imgs-label">封面：</span>
@@ -332,7 +337,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
                 loading="lazy"
                 onError={() => setCoverCdnFail(true)}
               />
-              <div className="ap-cover-tint" style={{ background: '#ffcc00' }} />
+              <div className="ap-cover-tint" style={{ background: '#b6b49f' }} />
               {busy === 'cover' && (
                 <div className="ap-cover-mask">
                   <span className="ap-spinner" />

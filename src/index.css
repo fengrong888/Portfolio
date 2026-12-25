@@ -350,7 +350,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 .card__fill {
   position: absolute;
   inset: 0;
-  background: #ffcc00;
+  background: #b6b49f;
   opacity: 0;
   pointer-events: none;
   will-change: opacity;
@@ -362,10 +362,10 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   inset: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 18px;
+  align-items: flex-start;
+  justify-content: flex-start;
+  text-align: left;
+  padding: clamp(18px, 2.1vw, 28px);
   color: #131110;
   pointer-events: none;
 }
@@ -385,13 +385,30 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 }
 .card__intro-title {
   font-family: var(--font-display);
-  font-size: clamp(19px, 1.8vw, 26px);
-  font-weight: 600;
-  line-height: 1.28;
-  letter-spacing: 0.02em;
+  font-size: clamp(17px, 1.45vw, 21px);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
   white-space: normal;
   overflow-wrap: break-word;
-  margin: 0 0 13px;
+  margin: 0 0 clamp(10px, 1.1vw, 16px);
+}
+
+/* 封面介绍：与上传稿一致的正文排版（常规字重 · 宽行距 · 左对齐） */
+.card__intro-desc {
+  font-family: var(--font-display);
+  font-size: clamp(12.5px, 1vw, 14.5px);
+  font-weight: 400;
+  line-height: 2;
+  letter-spacing: 0.02em;
+  color: rgba(19, 17, 16, 0.86);
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 9;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .card__intro-en {
   font-family: 'AlimamaFangYuanTiVF', var(--font-mono);

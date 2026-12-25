@@ -190,12 +190,14 @@ export default function WorkCard({ work, index }) {
           ref={fillRef}
         />
         <div className="card__intro" ref={introRef}>
-          <div className="card__intro-cat">
-            <Editable k={`work-${work.id}-cat`} fallback={work.cat} />
-          </div>
           <h3 className="card__intro-title">
             <Editable k={`work-${work.id}-title`} fallback={work.title} />
           </h3>
+          {(work.intro || editing) && (
+            <p className="card__intro-desc">
+              <Editable k={`work-${work.id}-intro`} fallback={work.intro ?? ''} multiline />
+            </p>
+          )}
         </div>
       </motion.div>
     </Link>
