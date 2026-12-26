@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { setEditing, useEditing, useAuthorized, checkPassword, isAdminWorkerConfigured, clearAdminAuth, getAdminSession } from '../lib/edits'
+import { setEditing, useEditing, useAuthorized, checkPassword, isAdminWorkerConfigured, getAdminSession } from '../lib/edits'
 
 // 后台入口：Shift+E 唤起。workerMode 下输入后台密码（密码由服务端校验，前端无明文）；
 // 未配置 Worker（旧 PAT 过渡期）仅确认框防误入。
@@ -11,16 +11,8 @@ export default function EditBar() {
   const [pw, setPw] = useState('')
   const [errMsg, setErrMsg] = useState('')
 
-  // 服务端会话失效（401）：关闭后台并清除授权，下次 Shift+E 重新验证
-  useEffect(() => {
-    const onExpired = () => {
-      clearAdminAuth()
-      setEditing(false)
-      setAskPw(false)
-    }
-    window.addEventListener('admin-auth-expired', onExpired)
-    return () => window.removeEventListener('admin-auth-expired', onExpired)
-  }, [])
+  // 服务端会话/密钥异常不再关闭后台：统一由 AuthNotice 在面板内提示并给出密码输入框，
+  // 这样"输完密码刚进后台就被弹出去"的情况不会再出现。
 
   useEffect(() => {
     const onKey = (e) => {

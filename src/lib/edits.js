@@ -333,6 +333,17 @@ function setAdminSession(s) {
     /* ignore */
   }
 }
+// 云端鉴权异常（会话过期 / 服务端令牌失效 / 被防火墙拦截）：只在面板里提示并给出重输密码的输入框，
+// 绝不自动关闭后台，避免"输完密码刚进来就被弹出去"。
+let authIssue = ''
+export function getAuthIssue() {
+  return authIssue
+}
+export function setAuthIssue(v) {
+  if (authIssue === v) return
+  authIssue = v
+  notifyCloud()
+}
 // 会话失效/登出：清除本地授权与会话（下次 Shift+E 需重新输密码）
 export function clearAdminAuth() {
   authorized = false
@@ -398,6 +409,21 @@ export async function checkPassword(pw) {
   }
   listeners.forEach((l) => l())
   return true
+}
+// 后台内联重新登录：鉴权异常时，用户在提示框里重输密码即可恢复，
+// 不关闭面板、不丢当前编辑内容。返回 ok / wrong / network / not-enabled。
+export async function reAuth(pw) {
+  const r = await checkPassword(pw)
+  if (r === true) {
+    authIssue = ''
+    syncError = ''
+    notifyCloud()
+    window.dispatchEvent(new CustomEvent('admin-logged-in'))
+    return 'ok'
+  }
+  if (r === 'not-enabled') return 'not-enabled'
+  if (r === 'network') return 'network'
+  return 'wrong'
 }
 export function useAuthorized() {
   return useSyncExternalStore(subscribeEdits, isAuthorized)
@@ -736,17 +762,18 @@ export async function checkTokenValidity() {
         // 只有 Worker 明确回报“会话无效”才算登录过期；其余 401/403（Worker 的 GitHub 令牌失效、
         // Cloudflare 防火墙 403 等）只提示、绝不关闭后台面板。
         if (await isSessionInvalid(res)) {
-          syncError = '后台登录已过期，请重新登录（Shift+E 输入后台密码）'
+          syncError = '后台登录已过期，请重新输入后台密码'
           tokenExpired = false
+          authIssue = 'expired'
           notifyCloud()
-          window.dispatchEvent(new CustomEvent('admin-auth-expired'))
           return { ok: false, expired: true }
         }
         syncError =
           res.status === 401
-            ? '云端鉴权失败：后台服务的 GitHub 令牌可能已失效，请更新 Worker 的 GITHUB_TOKEN（登录本身没过期）'
-            : '请求被拦截（403）：检查 Cloudflare 防火墙或跨域白名单 ALLOWED_ORIGIN（登录本身没过期）'
+            ? '后台服务密钥失效：Cloudflare Worker 的 GitHub 令牌不可用'
+            : '请求被拦截（403）：可能是防火墙或跨域白名单限制'
         tokenExpired = false
+        authIssue = res.status === 401 ? 'token-invalid' : 'blocked'
         notifyCloud()
         return { ok: false, expired: false }
       }
@@ -794,6 +821,7 @@ export function getCloudStatus() {
     lastSync: lastSyncAt,
     loaded: cloudLoaded,
     expired: tokenExpired,
+    authIssue,
     cloudEditCount: Object.keys(cloudEdits).length,
   }
   // 快照必须保持引用稳定（useSyncExternalStore 依赖 Object.is），否则触发无限渲染
@@ -849,15 +877,16 @@ async function ghFetch(path, init) {
   if (res.status === 401 || res.status === 403) {
     if (workerMode) {
       if (await isSessionInvalid(res)) {
-        syncError = '后台登录已失效，请重新登录（Shift+E 输入后台密码）'
+        syncError = '后台登录已过期，请重新输入后台密码'
+        authIssue = 'expired'
         notifyCloud()
-        window.dispatchEvent(new CustomEvent('admin-auth-expired'))
       } else {
         // 上游（GitHub 令牌失效 / 防火墙 403）返回的 401、403 不能当成“登录过期”，否则会误关后台
         syncError =
           res.status === 401
-            ? '云端鉴权失败：后台服务的 GitHub 令牌可能已失效，请更新 Worker 的 GITHUB_TOKEN'
-            : '请求被拦截（403）：检查 Cloudflare 防火墙或跨域白名单'
+            ? '后台服务密钥失效：Cloudflare Worker 的 GitHub 令牌不可用'
+            : '请求被拦截（403）：可能是防火墙或跨域白名单限制'
+        authIssue = res.status === 401 ? 'token-invalid' : 'blocked'
         notifyCloud()
       }
     } else markTokenExpired()
@@ -1061,9 +1090,9 @@ async function doSyncNow() {
   if (syncing) return { ok: false, error: 'busy' }
   // Worker 模式下保存前必须持有有效会话，否则直接引导重新登录，避免发出一条必然 401 的请求
   if (ADMIN_API_URL && !getAdminSession()) {
-    syncError = '尚未登录后台，请按 Shift+E 输入密码后再保存'
+    syncError = '尚未登录后台，请输入后台密码后再保存'
+    authIssue = 'expired'
     notifyCloud()
-    window.dispatchEvent(new CustomEvent('admin-auth-expired'))
     return { ok: false, error: syncError }
   }
   syncing = true
@@ -1138,12 +1167,15 @@ async function ghPutJson(merged, imgs, retried = false) {
     const body = (await res.text()).slice(0, 300)
     if (res.status === 401 || res.status === 403) {
       if (body.includes('no-valid-session')) {
-        window.dispatchEvent(new CustomEvent('admin-auth-expired'))
-        throw new Error('后台登录已失效，请重新登录（Shift+E 输入后台密码）')
+        authIssue = 'expired'
+        notifyCloud()
+        throw new Error('后台登录已过期，请重新输入后台密码')
       }
+      authIssue = res.status === 401 ? 'token-invalid' : 'blocked'
+      notifyCloud()
       throw new Error(
         res.status === 401
-          ? '云端鉴权失败：Worker 的 GITHUB_TOKEN 可能已失效（登录没过期，请更新后台令牌）'
+          ? '后台服务密钥失效：Worker 的 GITHUB_TOKEN 不可用（登录本身没过期）'
           : `请求被拦截（403）：${body}`
       )
     }
@@ -1167,8 +1199,9 @@ async function ghPutImage(dataUrl, name) {
   })
   if (!res.ok) {
     if ((res.status === 401 || res.status === 403) && (await isSessionInvalid(res))) {
-      window.dispatchEvent(new CustomEvent('admin-auth-expired'))
-      throw new Error('后台登录已失效，请重新登录（Shift+E 输入后台密码）')
+      authIssue = 'expired'
+      notifyCloud()
+      throw new Error('后台登录已过期，请重新输入后台密码')
     }
     throw new Error(`IMG PUT ${res.status}`)
   }
@@ -1188,8 +1221,9 @@ async function ghDeleteImage(relPath) {
   })
   if (!res.ok) {
     if ((res.status === 401 || res.status === 403) && (await isSessionInvalid(res))) {
-      window.dispatchEvent(new CustomEvent('admin-auth-expired'))
-      throw new Error('后台登录已失效，请重新登录（Shift+E 输入后台密码）')
+      authIssue = 'expired'
+      notifyCloud()
+      throw new Error('后台登录已过期，请重新输入后台密码')
     }
     throw new Error(`IMG DEL ${res.status}`)
   }
