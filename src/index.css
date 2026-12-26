@@ -363,7 +363,8 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
+  /* 文字块整体落在封面中部偏下的区域（垂直居中），不再贴顶 */
+  justify-content: center;
   text-align: left;
   padding: clamp(16px, 1.55vw, 22px);
   color: #131110;
@@ -385,7 +386,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 }
 .card__intro-title {
   font-family: var(--font-display);
-  font-size: clamp(14px, 1.08vw, 15.5px);
+  font-size: clamp(15px, 1.16vw, 17px);
   font-weight: 700;
   line-height: 1.55;
   letter-spacing: 0.01em;
@@ -398,7 +399,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 /* 封面介绍：与上传稿一致的正文排版（常规字重 · 宽行距 · 左对齐） */
 .card__intro-desc {
   font-family: var(--font-display);
-  font-size: clamp(11px, 0.86vw, 12.4px);
+  font-size: clamp(12px, 0.95vw, 13.6px);
   font-weight: 400;
   line-height: 2.05;
   letter-spacing: 0.02em;
