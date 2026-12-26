@@ -65,19 +65,17 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
     } catch { /* ignore */ }
     return {
       title: work.title,
-      cat: work.cat,
       intro: work.intro ?? '',
       dtitle: work.dtitle ?? work.title,
-      dcat: work.dcat ?? work.cat,
+      dintro: work.dintro ?? '',
     }
   })
   // 是否有未提交的文字修改（用于关闭时提醒保存）
   const dirty = !!(
     d.title !== work.title ||
-    d.cat !== work.cat ||
     (d.intro ?? '') !== (work.intro ?? '') ||
     d.dtitle !== (work.dtitle ?? work.title) ||
-    d.dcat !== (work.dcat ?? work.cat)
+    (d.dintro ?? '') !== (work.dintro ?? '')
   )
   useEffect(() => {
     onDirtyChange?.(id, dirty)
@@ -95,10 +93,9 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
   // 提交该作品行的文字草稿（保存作品 / 点完成时都会调用）
   const commitRow = () => {
     if (d.title !== work.title) applyEdit(`work-${id}-title`, d.title)
-    if (d.cat !== work.cat) applyEdit(`work-${id}-cat`, d.cat)
     if ((d.intro ?? '') !== (work.intro ?? '')) applyEdit(`work-${id}-intro`, d.intro ?? '')
     if (d.dtitle !== (work.dtitle ?? work.title)) applyEdit(`work-${id}-dtitle`, d.dtitle)
-    if (d.dcat !== (work.dcat ?? work.cat)) applyEdit(`work-${id}-dcat`, d.dcat)
+    if ((d.dintro ?? '') !== (work.dintro ?? '')) applyEdit(`work-${id}-dintro`, d.dintro ?? '')
     // 已提交 → 清除持久化草稿
     try {
       localStorage.removeItem(`pf-draft-${id}`)
@@ -280,16 +277,12 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
             <input value={d.title} onChange={setDk('title')} />
           </label>
           <label>
-            类别
-            <input value={d.cat} onChange={setDk('cat')} />
-          </label>
-          <label>
-            封面介绍
+            作品介绍
             <textarea
               rows="4"
               value={d.intro ?? ''}
               onChange={setDk('intro')}
-              placeholder="悬停封面上显示的介绍文字，留空则只显示标题"
+              placeholder="悬停封面上显示的作品介绍，留空则只显示标题"
             />
           </label>
 
@@ -322,8 +315,13 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
             <textarea rows="3" value={d.dtitle} onChange={setDk('dtitle')} />
           </label>
           <label>
-            类别
-            <textarea rows="3" value={d.dcat} onChange={setDk('dcat')} />
+            作品介绍
+            <textarea
+              rows="4"
+              value={d.dintro ?? ''}
+              onChange={setDk('dintro')}
+              placeholder="作品详情页标题下显示的作品介绍，留空则不显示"
+            />
           </label>
 
           <div className="ap-row__imgs">

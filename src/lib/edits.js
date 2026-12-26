@@ -211,6 +211,7 @@ function computeWorks(live = false) {
           year: S[`work-${id}-year`] ?? base.year,
           dcat: S[`work-${id}-dcat`] ?? S[`work-${id}-cat`] ?? base.cat,
           dtitle: S[`work-${id}-dtitle`] ?? S[`work-${id}-title`] ?? base.title,
+          dintro: S[`work-${id}-dintro`] ?? base.dintro ?? '',
           img: normalizeImgPath(imgFor(`work-${id}-img`) || base.img),
           shots: upShots ? parseShots(upShots) : normalizeImgList(base.shots),
         }
@@ -227,6 +228,7 @@ function computeWorks(live = false) {
         year: S[`work-${id}-year`] || '2025',
         dcat: S[`work-${id}-dcat`] ?? S[`work-${id}-cat`] ?? '设计项目',
         dtitle: S[`work-${id}-dtitle`] ?? S[`work-${id}-title`] ?? `新作品 ${id}`,
+        dintro: S[`work-${id}-dintro`] ?? '',
         ratio: '3 / 4',
         img: normalizeImgPath(imgFor(`work-${id}-img`) || NEW_WORK_PLACEHOLDER),
         hover: '#C6CE3B',

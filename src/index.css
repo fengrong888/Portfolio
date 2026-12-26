@@ -525,6 +525,18 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   animation: lede-row-in 0.8s var(--ease-out-expo) both;
   animation-delay: calc(var(--i) * 0.09s);
 }
+.detail__lede-row--intro {
+  font-family: var(--font-display);
+  font-size: 11.6px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.95;
+  color: rgba(244, 241, 234, 0.72);
+}
+.detail__lede-row--intro:empty::before {
+  content: '点击填写作品介绍';
+  color: rgba(244, 241, 234, 0.36);
+}
 .detail__lede-en {
   text-transform: uppercase;
   font-family: 'AlimamaFangYuanTiVF', var(--font-mono);

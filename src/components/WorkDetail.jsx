@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useWorks, jsdelivrUrl, addQuery, markCdnHang, isCdnBad } from '../lib/edits'
+import { useWorks, useEditing, jsdelivrUrl, addQuery, markCdnHang, isCdnBad } from '../lib/edits'
 import { observeIn, unobserveIn } from '../lib/motion'
 import Editable from './Editable'
 
@@ -147,6 +147,8 @@ export default function WorkDetail() {
     return () => link.remove()
   }, [work?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const editing = useEditing()
+
   return (
     <main className="detail">
       {work._new && shots.length === 0 && (
@@ -157,11 +159,13 @@ export default function WorkDetail() {
 
       <div className="detail__lede">
         <div className="detail__lede-row" style={{ '--i': 0 }}>
-          <Editable k={`work-${work.id}-dcat`} fallback={work.dcat ?? work.cat} multiline />
-        </div>
-        <div className="detail__lede-row" style={{ '--i': 1 }}>
           <Editable k={`work-${work.id}-dtitle`} fallback={work.dtitle ?? work.title} multiline />
         </div>
+        {(work.dintro || editing) && (
+          <div className="detail__lede-row detail__lede-row--intro" style={{ '--i': 1 }}>
+            <Editable k={`work-${work.id}-dintro`} fallback={work.dintro ?? ''} multiline />
+          </div>
+        )}
       </div>
 
       <div className="detail__gallery">
