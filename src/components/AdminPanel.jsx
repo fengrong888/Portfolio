@@ -302,7 +302,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
               type="button"
               className={`ap-cat ap-cat--auto${work.group ? '' : ' is-on'}`}
               onClick={() => setWorkGroup(id, '')}
-              title="按上面的类别文字自动归类"
+              title="按名称自动判断归类"
             >
               自动
             </button>
@@ -585,7 +585,7 @@ export default function AdminPanel() {
   if (!editing) return null
 
   const handleAdd = () => {
-    if (!window.confirm('确定添加一个新作品？添加后可展开填写标题/类别/英文并上传图片。')) return
+    if (!window.confirm('确定添加一个新作品？添加后可展开填写标题、作品介绍并上传图片。')) return
     const id = nextWorkId()
     applyEdit(`work-${id}-title`, `新作品 ${id}`)
     applyEdit(`work-${id}-cat`, '设计项目')
