@@ -525,10 +525,14 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   animation: lede-row-in 0.8s var(--ease-out-expo) both;
   animation-delay: calc(var(--i) * 0.09s);
 }
+/* 详情页标题：比原来更粗一档（仅详情页，封面不受影响） */
+.detail__lede-row:not(.detail__lede-row--intro) {
+  font-weight: 600;
+}
 .detail__lede-row--intro {
   font-family: var(--font-display);
-  font-size: 11.6px;
-  font-weight: 400;
+  font-size: 12.6px;
+  font-weight: 300;
   letter-spacing: 0.04em;
   line-height: 1.95;
   color: rgba(244, 241, 234, 0.72);
