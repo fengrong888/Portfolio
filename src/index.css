@@ -398,13 +398,12 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 
 /* 封面介绍：与上传稿一致的正文排版（常规字重 · 宽行距 · 左对齐） */
 .card__intro-desc {
-  /* 与封面标题完全一致的字体、字号、颜色，只把字重放轻一档以便长文阅读 */
   font-family: var(--font-display);
-  font-size: clamp(15px, 1.16vw, 17px);
+  font-size: clamp(12px, 0.95vw, 13.6px);
   font-weight: 400;
-  line-height: 1.95;
-  letter-spacing: 0.01em;
-  color: #131110;
+  line-height: 2.05;
+  letter-spacing: 0.02em;
+  color: rgba(19, 17, 16, 0.86);
   margin: 0;
   max-width: 80%;
   white-space: normal;
@@ -527,13 +526,12 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   animation-delay: calc(var(--i) * 0.09s);
 }
 .detail__lede-row--intro {
-  /* 与详情页标题同一字体、字号、颜色 */
-  font-family: var(--font-mono);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.18em;
-  line-height: 1.7;
-  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 11.6px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  line-height: 1.95;
+  color: rgba(244, 241, 234, 0.72);
 }
 .detail__lede-row--intro:empty::before {
   content: '点击填写作品介绍';
