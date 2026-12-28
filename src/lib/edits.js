@@ -5,6 +5,11 @@ import IMG_VERSIONS from '../data/img-versions.json'
 // 在线文字编辑：修改存入 localStorage（当前浏览器内刷新保留），
 // 点「导出文本」下载 JSON，发回后可将内容固化进源码、永久发布给所有人。
 const KEY = 'portfolio-text-edits'
+// 上次与云端对齐时的快照：同步时只把「与基线不同」的键作为本次改动上传，
+// 避免某台设备/某个旧标签页的整份本地快照把别处刚同步好的字段整体顶掉。
+const BASE_KEY = 'portfolio-edits-base'
+// 「恢复默认」需要清空云端编辑，用一次性标记表达（而不是靠空快照推断，防止误清）
+const PURGE_KEY = 'portfolio-edits-purge'
 
 let edits = {}
 try {
@@ -69,6 +74,8 @@ export function clearEdits() {
   invalidateWorks()
   try {
     localStorage.removeItem(KEY)
+    // 标记「整体清空」，同步时用它覆盖云端而不是被当成"没有改动"
+    localStorage.setItem(PURGE_KEY, '1')
   } catch {
     /* ignore */
   }
@@ -1062,6 +1069,47 @@ function localEditsRaw() {
 function persistLocal(v) {
   try {
     localStorage.setItem(KEY, JSON.stringify(v))
+    localStorage.setItem(BASE_KEY, JSON.stringify(v))
+  } catch {
+    /* ignore */
+  }
+}
+function baseEditsRaw() {
+  try {
+    return JSON.parse(localStorage.getItem(BASE_KEY) || '{}')
+  } catch {
+    return {}
+  }
+}
+function persistBase(v) {
+  try {
+    localStorage.setItem(BASE_KEY, JSON.stringify(v))
+  } catch {
+    /* ignore */
+  }
+}
+// 与基线比对，得到本次真正改动的键（新增/修改），保证上传只覆盖这些键
+function diffFromBase(local, base) {
+  const patch = {}
+  let count = 0
+  for (const k of Object.keys(local)) {
+    if (!(k in base) || JSON.stringify(base[k]) !== JSON.stringify(local[k])) {
+      patch[k] = local[k]
+      count += 1
+    }
+  }
+  return { patch, count }
+}
+const isPurgePending = () => {
+  try {
+    return localStorage.getItem(PURGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const clearPurge = () => {
+  try {
+    localStorage.removeItem(PURGE_KEY)
   } catch {
     /* ignore */
   }
@@ -1101,7 +1149,13 @@ async function doSyncNow() {
   syncError = ''
   notifyCloud()
   try {
-    const merged = { ...cloudEdits, ...localEditsRaw() }
+    const local = localEditsRaw()
+    // 基线兜底：老版本残留没有基线时，用「刚拉到的云端」当基线，
+    // 这样只会上传真正改过的键，不会把整份旧快照灌回云端
+    let base = baseEditsRaw()
+    if (!Object.keys(base).length && cloudEdits && Object.keys(cloudEdits).length) base = cloudEdits
+    const { patch, count } = diffFromBase(local, base)
+    const purge = isPurgePending()
     // 云端图片路径映射（不含本地未同步的 dataURL）
     const imgs = { ...cloudImages }
     // 补回本机已上传为云端路径的图片：刷新后内存 cloudImages 可能丢失映射，
@@ -1118,7 +1172,15 @@ async function doSyncNow() {
         } catch { /* ignore */ }
       }
     }
-    await ghPutJson(merged, imgs)
+    const hasNewImgs = Object.keys(imgs).some((k) => imgs[k] !== cloudImages[k])
+    if (!purge && count === 0 && !hasNewImgs) {
+      // 没有任何实际改动：不写云端，避免空提交顺带覆盖别人的字段
+      syncing = false
+      lastSyncAt = Date.now()
+      notifyCloud()
+      return { ok: true, skipped: true }
+    }
+    const merged = await ghPutJson(patch, imgs, purge)
     cloudEdits = merged
     cloudImages = imgs
     lastSyncAt = Date.now()
@@ -1135,25 +1197,28 @@ async function doSyncNow() {
 }
 
 // PUT 云端 JSON（带 sha 乐观锁；409 冲突时重拉最新合并后重试一次）
-async function ghPutJson(merged, imgs, retried = false) {
-  const body = JSON.stringify({ version: 1, edits: merged, images: imgs })
-  const b64 = btoa(unescape(encodeURIComponent(body)))
+// patch：本次真正改动的键（而不是整份本地快照）；
+// purge：整体清空云端编辑（「恢复默认」）。返回最终写入的 edits。
+async function ghPutJson(patch, imgs, purge = false, retried = false) {
+  let merged = { ...patch }
   let sha = null
   try {
     const cur = await ghFetch(CLOUD_FILE)
     if (cur.ok) {
       const j = await cur.json()
       sha = j.sha
-      // 以云端最新为基底，重新叠加本地，避免覆盖他人/其他设备刚同步的修改
+      // 以云端最新为基底，只叠加本次改动的键，避免覆盖其他设备刚同步的字段
       const latest = JSON.parse(decodeURIComponent(escape(atob(j.content.replace(/\n/g, '')))))
       if (latest && latest.edits) {
-        merged = { ...latest.edits, ...localEditsRaw() }
+        merged = purge ? { ...patch } : { ...latest.edits, ...patch }
         imgs = { ...(latest.images || {}), ...imgs }
       }
     }
   } catch {
     /* 首次推送文件可能不存在 */
   }
+  const body = JSON.stringify({ version: 1, edits: merged, images: imgs })
+  const b64 = btoa(unescape(encodeURIComponent(body)))
   const res = await ghFetch(CLOUD_FILE, {
     method: 'PUT',
     body: JSON.stringify({
@@ -1163,7 +1228,7 @@ async function ghPutJson(merged, imgs, retried = false) {
     }),
   })
   if (res.status === 409 && !retried) {
-    return ghPutJson(merged, imgs, true)
+    return ghPutJson(patch, imgs, purge, true)
   }
   if (!res.ok) {
     const body = (await res.text()).slice(0, 300)
@@ -1183,7 +1248,15 @@ async function ghPutJson(merged, imgs, retried = false) {
     }
     throw new Error(`PUT ${res.status} ${body}`)
   }
-  return res
+  // 写入成功：把基线推进到最新，并同步本地快照，后续只上传新的改动
+  persistBase(merged)
+  clearPurge()
+  try {
+    localStorage.setItem(KEY, JSON.stringify(merged))
+  } catch {
+    /* ignore */
+  }
+  return merged
 }
 
 // 上传单张图片到云端 imgs/ 目录，返回相对路径
