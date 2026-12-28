@@ -396,6 +396,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   overflow-wrap: break-word;
   max-width: 80%;
   margin: 0 0 clamp(6px, 3.6cqw, 12px);
+  text-wrap: balance;
 }
 
 /* 封面介绍：字号与标题一致（常规字重与标题区分层级） */
@@ -414,6 +415,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   -webkit-line-clamp: 9;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-wrap: balance;
 }
 .card__intro-en {
   font-family: 'AlimamaFangYuanTiVF', var(--font-mono);

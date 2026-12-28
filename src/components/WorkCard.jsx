@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion, useSpring } from 'motion/react'
 import gsap from 'gsap'
-import { useEditing, useEdit, jsdelivrUrl, markCdnHang, isCdnBad } from '../lib/edits'
+import { useEditing, jsdelivrUrl, markCdnHang, isCdnBad } from '../lib/edits'
 import Editable from './Editable'
 
 // 悬停动效（GSAP）：统一色纯色层淡入淡出；简介三行依次上移淡入；无 3D 倾斜
@@ -17,11 +17,6 @@ export default function WorkCard({ work, index }) {
   const introRef = useRef(null)
   const [inView, setInView] = useState(false)
   const editing = useEditing()
-  // 封面介绍：末两字绑成一体，避免换行后最后一行只剩一个字符
-  const introText = useEdit(`work-${work.id}-intro`, work.intro ?? '')
-  const introNodes = introText && introText.length > 2
-    ? (<>{introText.slice(0, -2)}<span style={{ whiteSpace: 'nowrap' }}>{introText.slice(-2)}</span></>)
-    : introText
   // 封面图 CDN 加载失败时回退 GitHub Pages 原站
   const [cdnFail, setCdnFail] = useState(false)
   const [retry, setRetry] = useState(0) // 原站也失败后的整链路重试次数
@@ -200,11 +195,7 @@ export default function WorkCard({ work, index }) {
           </h3>
           {(work.intro || editing) && (
             <p className="card__intro-desc">
-              {editing ? (
-                <Editable k={`work-${work.id}-intro`} fallback={work.intro ?? ''} multiline />
-              ) : (
-                introNodes
-              )}
+              <Editable k={`work-${work.id}-intro`} fallback={work.intro ?? ''} multiline />
             </p>
           )}
         </div>
