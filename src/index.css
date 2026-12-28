@@ -417,6 +417,10 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   overflow: hidden;
   text-wrap: balance;
 }
+/* 长篇介绍（超过一行多）不做均衡，保留行数截断与省略号 */
+.card__intro-desc--long {
+  text-wrap: wrap;
+}
 .card__intro-en {
   font-family: 'AlimamaFangYuanTiVF', var(--font-mono);
   font-weight: 500;

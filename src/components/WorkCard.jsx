@@ -194,7 +194,7 @@ export default function WorkCard({ work, index }) {
             <Editable k={`work-${work.id}-title`} fallback={work.title} />
           </h3>
           {(work.intro || editing) && (
-            <p className="card__intro-desc">
+            <p className={`card__intro-desc${(work.intro || '').length > 40 ? ' card__intro-desc--long' : ''}`}>
               <Editable k={`work-${work.id}-intro`} fallback={work.intro ?? ''} multiline />
             </p>
           )}
