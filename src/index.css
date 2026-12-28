@@ -312,6 +312,8 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   display: block;
   margin-bottom: 0;
   position: relative;
+  /* 让封面文字用 cqw 按卡片实际宽度等比缩放，手机端与桌面保持同一比例 */
+  container-type: inline-size;
   perspective: 1200px;
   opacity: 0;
   transform: translateY(44px);
@@ -366,7 +368,7 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
   /* 文字块整体落在封面中部偏下的区域（垂直居中），不再贴顶 */
   justify-content: center;
   text-align: left;
-  padding: clamp(16px, 1.55vw, 22px);
+  padding: clamp(11px, 6.3cqw, 22px);
   color: #131110;
   pointer-events: none;
 }
@@ -386,20 +388,20 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 }
 .card__intro-title {
   font-family: var(--font-display);
-  font-size: clamp(15px, 1.16vw, 17px);
+  font-size: clamp(9.5px, 4.8cqw, 17px);
   font-weight: 700;
   line-height: 1.55;
   letter-spacing: 0.01em;
   white-space: normal;
   overflow-wrap: break-word;
   max-width: 80%;
-  margin: 0 0 clamp(13px, 1.5vw, 19px);
+  margin: 0 0 clamp(9px, 5.4cqw, 19px);
 }
 
 /* 封面介绍：与上传稿一致的正文排版（常规字重 · 宽行距 · 左对齐） */
 .card__intro-desc {
   font-family: var(--font-display);
-  font-size: clamp(12px, 0.95vw, 13.6px);
+  font-size: clamp(8px, 3.9cqw, 13.6px);
   font-weight: 400;
   line-height: 2.05;
   letter-spacing: 0.02em;
@@ -500,6 +502,18 @@ body:not(.nav-touched) .nav__link.active { color: var(--ink-dim); font-weight: 4
 }
 
 /* 首图封面信息区：页面最左侧顶部（返回作品正下方、左对齐），三行同字号、横线隔开 */
+/* 窄卡片（手机两列）时限制正文行数，避免文字块把整张封面撑满，保持与桌面相近的高度占比 */
+@container (max-width: 280px) {
+  .card__intro-title {
+    -webkit-line-clamp: 3;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card__intro-desc {
+    -webkit-line-clamp: 6;
+  }
+}
 .detail__lede {
   position: fixed;
   top: calc(var(--nav-h) + 14px);
