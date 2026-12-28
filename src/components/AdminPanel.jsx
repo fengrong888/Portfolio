@@ -35,7 +35,7 @@ import { GROUPS, workGroup } from '../lib/categories'
 // 作品管理面板（Shift+E + 密码验证后打开）：
 // 编辑标题/类别/英文、上传封面与详情图、逐张管理详情图（删除/前后插入）、
 // 拖拽调整作品顺序、新增/删除作品（带确认）、导出完整数据备份。
-function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, onDirtyChange }) {
+function WorkRow({ work, index, draggable, onDragStart, onDragOver, onDrop, dragState, onDirtyChange }) {
   const id = work.id
   const [open, setOpen] = useState(false)
   const [upCover, setUpCover] = useState(false)
@@ -265,6 +265,7 @@ function WorkRow({ work, draggable, onDragStart, onDragOver, onDrop, dragState, 
       }}
     >
       <button className="ap-row__head" onClick={() => setOpen((o) => !o)}>
+        <span className="ap-row__no" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
         <span className="ap-row__grip" aria-hidden="true">⋮⋮</span>
         <span className="ap-row__t">{d.title || '（未命名）'}</span>
         {work._new && <em className="ap-row__tag">新</em>}
@@ -636,9 +637,10 @@ export default function AdminPanel() {
       </div>
 
       <div className="adminpanel__list">
-        {works.map((w) => (
+        {works.map((w, i) => (
           <WorkRow
             key={w.id}
+            index={i}
             work={w}
             draggable
             onDragStart={setDragId}
