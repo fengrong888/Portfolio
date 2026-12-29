@@ -183,9 +183,12 @@ function resolveOrder(S) {
 function computeWorks(live = false) {
   const S = live ? edits : activeEdits()
   const IMG = live ? imageStore : activeImages()
-  // 云端图片映射也作为封面/详情图的兜底来源：
-  // 非上传设备本机 imageStore 为空，但云端已同步的封面/详情图仍应正常显示
-  const imgFor = (k) => (live ? imageStore[k] || cloudImages[k] : activeImages()[k] || cloudImages[k])
+  // 图片取值优先级：
+  // - 浏览态：以云端映射为准。否则本机 IndexedDB 里残留的旧路径会一直盖住其他设备刚上传的新图（表现为「同步成功但图片没变」）
+  // - 编辑态 / 实时预览：本机草稿优先，正在替换的图先本地可见
+  const preferLocal = live || editing
+  const imgFor = (k) =>
+    preferLocal ? imageStore[k] || cloudImages[k] : cloudImages[k] || imageStore[k]
   const ids = new Set(baseWorks.map((w) => w.id))
   Object.keys(S).forEach((k) => {
     const m = k.match(/^work-(\d+)-(title|cat|en)$/)
@@ -686,6 +689,9 @@ try {
 }
 let cloudEdits = {}
 let cloudImages = {}
+// 最近一次成功写入/读取云端时的图片映射快照：用来判断「图片有没有新变化」，
+// 避免用内存里的 cloudImages 自己跟自己比，导致纯上传图片被判定为「没有改动」而不写云端
+let baseImages = {}
 let cloudLoaded = false
 let tokenExpired = false
 let syncing = false
@@ -1052,6 +1058,9 @@ export async function loadCloud() {
     return v
   }
   for (const k of Object.keys(cloudImages)) cloudImages[k] = norm(cloudImages[k])
+  // 记下「云端已有的图片映射」基线：同步时只上传与基线不同的图片键，
+  // 既不会把其他设备刚上传的新图回退成旧路径，也不会漏传本机新上传的图
+  baseImages = { ...cloudImages }
   cloudLoaded = true
   mergeAndNotify()
   notifyCloud()
@@ -1175,8 +1184,10 @@ async function doSyncNow() {
     // 云端图片路径映射（不含本地未同步的 dataURL）
     const imgs = { ...cloudImages }
     // 补回本机已上传为云端路径的图片：刷新后内存 cloudImages 可能丢失映射，
-    // 但 imageStore 里仍存着 ./data/imgs/ 云端路径，从这里取回一并写入，避免图片引用断链
+    // 但 imageStore 里仍存着 ./data/imgs/ 云端路径，从这里取回一并写入，避免图片引用断链。
+    // 注意：云端已有该键时一律以云端为准，否则本机残留的旧路径会把其他设备上传的新图覆盖回去。
     for (const [k, v] of Object.entries(imageStore)) {
+      if (k in imgs) continue
       if (typeof v === 'string' && v.startsWith('./data/imgs/')) {
         imgs[k] = v
       } else if (typeof v === 'string' && v.startsWith('[')) {
@@ -1188,7 +1199,13 @@ async function doSyncNow() {
         } catch { /* ignore */ }
       }
     }
-    const hasNewImgs = Object.keys(imgs).some((k) => imgs[k] !== cloudImages[k])
+    // 只挑「与上次成功写入云端的基线不同」的图片键上传：
+    // ① 本机没动过的键不参与合并，不会回退别人的新图；② 新上传的图一定在包内，不会漏写
+    const imgPatch = {}
+    for (const k of Object.keys(imgs)) {
+      if (imgs[k] !== baseImages[k]) imgPatch[k] = imgs[k]
+    }
+    const hasNewImgs = Object.keys(imgPatch).length > 0
     if (!purge && count === 0 && !hasNewImgs) {
       // 没有任何实际改动：不写云端，避免空提交顺带覆盖别人的字段
       syncing = false
@@ -1196,9 +1213,10 @@ async function doSyncNow() {
       notifyCloud()
       return { ok: true, skipped: true }
     }
-    const merged = await ghPutJson(patch, imgs, purge)
+    const merged = await ghPutJson(patch, imgPatch, purge)
     cloudEdits = merged
-    cloudImages = imgs
+    cloudImages = { ...cloudImages, ...imgPatch }
+    baseImages = { ...cloudImages }
     lastSyncAt = Date.now()
     notifyCloud()
     return { ok: true }
@@ -1218,6 +1236,7 @@ async function doSyncNow() {
 async function ghPutJson(patch, imgs, purge = false, retried = false) {
   let merged = { ...patch }
   let sha = null
+  let latestOk = false
   try {
     const cur = await ghFetch(CLOUD_FILE)
     if (cur.ok) {
@@ -1228,10 +1247,18 @@ async function ghPutJson(patch, imgs, purge = false, retried = false) {
       if (latest && latest.edits) {
         merged = purge ? { ...patch } : { ...latest.edits, ...patch }
         imgs = { ...(latest.images || {}), ...imgs }
+        latestOk = true
       }
+    } else if (cur.status === 404) {
+      // 文件还不存在：首次创建，直接写
+      latestOk = true
+    } else {
+      throw new Error(`读取云端数据失败 ${cur.status}`)
     }
-  } catch {
-    /* 首次推送文件可能不存在 */
+  } catch (e) {
+    // 读不到云端却继续写，会把别人的图片映射整份盖掉（表现为「这台电脑同步了，别的设备图片回旧」）
+    // 因此这里直接中止，让用户看到明确的失败提示后重试
+    if (!latestOk) throw new Error(`读取云端数据失败，已中止本次写入以免覆盖其他人的内容：${e?.message || ''}`)
   }
   const body = JSON.stringify({ version: 1, updatedAt: Date.now(), edits: merged, images: imgs })
   const b64 = btoa(unescape(encodeURIComponent(body)))

@@ -486,7 +486,7 @@ export default function AdminPanel() {
     setDirtySet((prev) => (prev[id] === dirty ? prev : { ...prev, [id]: dirty }))
   // 「完成」同步中的转圈动效 + 同步完成的成功动效
   const [syncing, setSyncing] = useState(false)
-  const [doneMsg, setDoneMsg] = useState(false)
+  const [doneMsg, setDoneMsg] = useState('')
 
   const handleSaveToken = async () => {
     setCloudToken(tok)
@@ -520,11 +520,14 @@ export default function AdminPanel() {
     // 2) 提交完成后同步云端：先上传本地图片（生成云端路径），再写数据文件，确保图片映射一并入库
     if (cloud.configured) {
       setSyncing(true)
+      let doneLabel = '已同步'
       try {
         const migration = await migrateCloudImages()
         if (!migration.ok) throw new Error(migration.error || '图片同步失败')
         const sync = await syncNow()
         if (!sync.ok) throw new Error(sync.error || '数据同步失败')
+        // 云端没有检测到任何差异时如实提示，不冒充「已同步」
+        doneLabel = sync.skipped ? '无改动' : '已同步'
       } catch (e) {
         setSyncing(false)
         // 同步失败：明确提示，不静默关闭，方便定位问题
@@ -536,10 +539,10 @@ export default function AdminPanel() {
         return
       }
       setSyncing(false)
-      // 同步完成动效：短暂显示「✓ 已同步」后再关闭
-      setDoneMsg(true)
+      // 同步完成动效：短暂显示「✓ 已同步 / 无改动」后再关闭
+      setDoneMsg(doneLabel)
       await new Promise((r) => setTimeout(r, 900))
-      setDoneMsg(false)
+      setDoneMsg('')
     }
     setEditing(false)
   }
@@ -742,7 +745,7 @@ export default function AdminPanel() {
           ) : doneMsg ? (
             <>
               <span className="ap-done-check">✓</span>
-              已同步
+              {doneMsg}
             </>
           ) : (
             '完成（自动同步）'
