@@ -998,10 +998,12 @@ function firstOk(ps) {
   })
 }
 
-// 读取云端数据：多个数据源「并行竞速」，谁先成功用谁（不再串行干等超时）：
-// 1) jsDelivr 国内 CDN —— 国内最快，优先命中
-// 2) 站内数据文件（GitHub Pages）—— 仓库内最新，天然兜底
+// 读取云端数据：三个源并行取，然后按「数据时间戳 updatedAt」取最新的一份，
+// 而不是「谁先返回用谁」——后者会让不同设备/不同模式命中不同版本的缓存，出现同一站点新旧文案混用。
+// 1) 站内数据文件（GitHub Pages）—— 与仓库同源，push 后即最新
+// 2) jsDelivr 国内 CDN —— 缓存 12 小时，只作备用源
 // 3) raw.githubusercontent.com —— 最后一层兜底
+// 没有时间戳的历史数据，按「站内 > jsDelivr > raw」的优先级取。
 // 全部失败时回到本地缓存继续显示。带令牌的 GitHub API 仅用于后台同步（syncNow），
 // 读取环节不依赖它——避免国内网络不可达时白白等待 7~13 秒。
 export async function loadCloud() {
@@ -1012,21 +1014,35 @@ export async function loadCloud() {
       if (!r.ok) throw new Error(`source ${r.status}`)
       return r.json()
     })
-  const sources = []
-  // jsDelivr CDN（国内节点，带时间戳防缓存；CLOUD_FILE 已含 docs/ 前缀，不可重复拼 docs/）
+  // 三个源并行请求，各自带超时；统一按 updatedAt 取最新（都无时间戳时按优先级）
+  const plan = [
+    // 站内数据文件（部署根相对路径）：与仓库同源，push 后 1~2 分钟即最新
+    { pri: 0, p: mk(`./data/portfolio-data.json?t=${ts}`, 3500) },
+  ]
+  // jsDelivr CDN（带时间戳防浏览器缓存；CLOUD_FILE 已含 docs/ 前缀，不可重复拼 docs/）
   // 熔断期内跳过 CDN，避免每次刷新都白等一个挂起请求
-  if (!isCdnBad()) sources.push(mk(`https://cdn.jsdelivr.net/gh/${CLOUD_REPO}@main/${CLOUD_FILE}?t=${ts}`, 3500))
-  // 站内数据文件（部署根相对路径）
-  sources.push(mk(`./data/portfolio-data.json?t=${ts}`, 5000))
+  if (!isCdnBad()) plan.push({ pri: 1, p: mk(`https://cdn.jsdelivr.net/gh/${CLOUD_REPO}@main/${CLOUD_FILE}?t=${ts}`, 2500) })
   // raw 源兜底
-  sources.push(mk(`https://raw.githubusercontent.com/${CLOUD_REPO}/main/${CLOUD_FILE}?t=${ts}`, 5000))
-  try {
-    data = await firstOk(sources)
-  } catch {
+  plan.push({ pri: 2, p: mk(`https://raw.githubusercontent.com/${CLOUD_REPO}/main/${CLOUD_FILE}?t=${ts}`, 3500) })
+
+  const got = []
+  plan.forEach((lane) => {
+    lane.p.then((d) => got.push({ d, pri: lane.pri }), () => {})
+  })
+  const allSettledLanes = Promise.allSettled(plan.map((x) => x.p))
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+  // 最多等 2 秒收齐；一个都没回来时再等 2 秒，避免首屏文字干等
+  await Promise.race([allSettledLanes, sleep(2000)])
+  if (!got.length) await Promise.race([allSettledLanes, sleep(2000)])
+  if (!got.length) {
     cloudLoaded = false
     notifyCloud()
     return
   }
+  const stamp = (x) => Number(x.d && x.d.updatedAt) || 0
+  const stamped = got.filter((x) => stamp(x) > 0).sort((a, b) => stamp(b) - stamp(a))
+  const byPriority = got.slice().sort((a, b) => a.pri - b.pri)
+  data = (stamped.length ? stamped : byPriority)[0].d
   cloudEdits = data.edits && typeof data.edits === 'object' ? data.edits : {}
   cloudImages = data.images && typeof data.images === 'object' ? data.images : {}
   // 兼容历史数据：旧上传路径带 docs/ 前缀，线上访问 404，统一规整为部署根相对路径
@@ -1217,7 +1233,7 @@ async function ghPutJson(patch, imgs, purge = false, retried = false) {
   } catch {
     /* 首次推送文件可能不存在 */
   }
-  const body = JSON.stringify({ version: 1, edits: merged, images: imgs })
+  const body = JSON.stringify({ version: 1, updatedAt: Date.now(), edits: merged, images: imgs })
   const b64 = btoa(unescape(encodeURIComponent(body)))
   const res = await ghFetch(CLOUD_FILE, {
     method: 'PUT',
